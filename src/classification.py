@@ -7,7 +7,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import COLOR_LABELS, DEFAULT_CLS_FALLBACK_CFG, QUALITY_LABELS
+from src.config import (
+    COLOR_LABELS,
+    COLOR_NEIGHBORS,
+    DEFAULT_CLS_CFG,
+    QUALITY_LABELS,
+    WHOLE_LENGTH_QUANTILE,
+)
 
 
 def load_reference_features_csv(source: Path | str | bytes) -> pd.DataFrame:
@@ -25,17 +31,11 @@ def load_reference_features_csv(source: Path | str | bytes) -> pd.DataFrame:
     return df_ref.reset_index(drop=True)
 
 
-def get_fallback_thresholds(overrides: dict | None = None) -> dict:
-    th = dict(DEFAULT_CLS_FALLBACK_CFG)
-    if overrides:
-        for k in DEFAULT_CLS_FALLBACK_CFG:
-            if k in overrides:
-                th[k] = float(overrides[k])
-    th["class_profiles"] = {}
-    return th
-
-
-def analyze_reference_ranges_from_tv3(df_ref: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
+def summarize_reference_ranges(df_ref: pd.DataFrame) -> pd.DataFrame:
+    """
+    Bảng phạm vi đặc trưng của ảnh mẫu, CHỈ để tham khảo. Không dùng để đặt ngưỡng: ảnh mẫu
+    Tốt và các ảnh mẫu còn lại đến từ hai nguồn chụp khác nhau, và khác cả ảnh mẻ gạo.
+    """
     metric_cols = [
         "shape_area",
         "shape_length",
@@ -49,242 +49,142 @@ def analyze_reference_ranges_from_tv3(df_ref: pd.DataFrame) -> tuple[dict, pd.Da
         "color_yellow_ratio",
         "color_dark_ratio",
     ]
-    available_cols = [c for c in metric_cols if c in df_ref.columns]
+    rows = []
+    for lbl, grp in df_ref.groupby("label_name"):
+        row = {"label_name": lbl, "sample_count": int(len(grp))}
+        for col in metric_cols:
+            if col in grp.columns and grp[col].notna().any():
+                for stat in ("min", "max", "mean", "median"):
+                    row[f"{col}_{stat}"] = round(float(getattr(grp[col], stat)()), 4)
+        rows.append(row)
+    return pd.DataFrame(rows)
 
-    good_df = df_ref[df_ref["label_name"] == "Tốt"]
-    ref_base_area = (
-        float(good_df["shape_area"].median())
-        if (not good_df.empty and "shape_area" in good_df.columns)
-        else float(df_ref["shape_area"].median())
-    )
-    ref_base_length = (
-        float(good_df["shape_length"].median())
-        if (not good_df.empty and "shape_length" in good_df.columns)
-        else float(df_ref["shape_length"].median())
-    )
 
-    work_ref = df_ref.copy()
-    work_ref["rel_area"] = work_ref["shape_area"] / max(1e-6, ref_base_area)
-    work_ref["rel_length"] = work_ref["shape_length"] / max(1e-6, ref_base_length)
-    profile_cols = available_cols + ["rel_area", "rel_length"]
+def _is_missing(*values) -> bool:
+    return any(v is None or not np.isfinite(v) for v in values)
 
-    range_rows = []
-    class_profiles: dict[str, dict] = {}
-    for lbl, grp in work_ref.groupby("label_name"):
-        stat_row = {"label_name": lbl, "sample_count": int(len(grp))}
-        prof = {}
-        for col in profile_cols:
-            s = grp[col].dropna()
-            if s.empty:
-                continue
-            stat_row[f"{col}_min"] = round(float(s.min()), 4)
-            stat_row[f"{col}_max"] = round(float(s.max()), 4)
-            stat_row[f"{col}_mean"] = round(float(s.mean()), 4)
-            stat_row[f"{col}_median"] = round(float(s.median()), 4)
 
-            q25 = float(s.quantile(0.25))
-            q75 = float(s.quantile(0.75))
-            med = float(s.median())
-            iqr = max(1e-4, q75 - q25)
-            prof[col] = {"min": float(s.min()), "max": float(s.max()), "median": med, "iqr": iqr}
-        range_rows.append(stat_row)
-        class_profiles[lbl] = prof
+def add_relative_features(grains: list[dict]) -> dict:
+    """
+    Thêm các đại lượng so sánh trong cùng ảnh cho từng hạt:
+      rel_length  : chiều dài / chiều dài hạt nguyên (phân vị 90 của ảnh)
+      rel_area    : diện tích / trung vị diện tích của các hạt nguyên
+      color_delta_a, color_delta_b : lệch màu Lab so với trung vị các hạt lân cận
+      color_rel_l : độ sáng / trung vị các hạt lân cận
+    """
+    def column(key):
+        return np.array([g.get(key, np.nan) for g in grains], dtype=np.float64)
 
-    if not good_df.empty:
-        good_y_q75 = float(good_df["color_yellow_ratio"].quantile(0.75))
-        good_d_q75 = float(good_df["color_dark_ratio"].quantile(0.75))
-        good_v_q25 = float(good_df["color_v_mean"].quantile(0.25))
-        good_sol_q25 = float(good_df["shape_solidity"].quantile(0.25))
-    else:
-        good_y_q75, good_d_q75, good_v_q25, good_sol_q25 = 0.14, 0.14, 105.0, 0.82
+    length, area = column("shape_length"), column("shape_area")
+    inside = np.array([not g.get("touches_border", False) for g in grains])
+    usable = inside & np.isfinite(length)
+    if not usable.any():
+        usable = np.isfinite(length)
+    base_length = float(np.quantile(length[usable], WHOLE_LENGTH_QUANTILE)) if usable.any() else 1.0
+    whole = usable & (length >= DEFAULT_CLS_CFG["broken_rel_len_thresh"] * base_length)
+    base_area = float(np.median(area[whole])) if whole.any() else 1.0
 
-    defect_df = df_ref[df_ref["label_name"].isin(["Kém", "Tệ", "Tạp chất"])]
-    if not defect_df.empty:
-        def_y_med = float(defect_df["color_yellow_ratio"].median())
-        def_d_med = float(defect_df["color_dark_ratio"].median())
-        yellow_thresh = float(np.clip((good_y_q75 + def_y_med) / 2.0, good_y_q75 + 0.02, 0.65))
-        dark_thresh = float(np.clip((good_d_q75 + def_d_med) / 2.0, good_d_q75 + 0.02, 0.65))
-    else:
-        yellow_thresh = min(0.55, good_y_q75 + 0.08)
-        dark_thresh = min(0.55, good_d_q75 + 0.08)
-
-    broken_df = work_ref[work_ref["label_name"] == "Vỡ"]
-    if not broken_df.empty:
-        broken_rel_area_thresh = float(np.clip((broken_df["rel_area"].quantile(0.75) + 1.0) / 2.0, 0.45, 0.85))
-        broken_rel_len_thresh = float(np.clip((broken_df["rel_length"].quantile(0.75) + 1.0) / 2.0, 0.50, 0.88))
-    else:
-        broken_rel_area_thresh = 0.68
-        broken_rel_len_thresh = 0.74
-
-    thresholds = {
-        "yellow_ratio_thresh": round(yellow_thresh, 4),
-        "dark_ratio_thresh": round(dark_thresh, 4),
-        "dark_v_mean_thresh": round(max(60.0, good_v_q25 * 0.82), 2),
-        "good_solidity_min": round(max(0.72, min(0.95, good_sol_q25)), 4),
-        "broken_rel_area_thresh": round(broken_rel_area_thresh, 4),
-        "broken_rel_len_thresh": round(broken_rel_len_thresh, 4),
-        "class_profiles": class_profiles,
-    }
-    return thresholds, pd.DataFrame(range_rows)
+    lab = np.stack([column("color_l_med"), column("color_a_med"), column("color_b_med")], axis=1)
+    pos = np.stack([column("centroid_x"), column("centroid_y")], axis=1)
+    valid = np.isfinite(lab).all(axis=1)
+    for i, g in enumerate(grains):
+        g["rel_length"] = round(float(length[i] / max(1e-6, base_length)), 4)
+        g["rel_area"] = round(float(area[i] / max(1e-6, base_area)), 4)
+        others = valid.copy()
+        others[i] = False
+        idx = np.flatnonzero(others)
+        if not valid[i]:
+            g["color_delta_a"] = g["color_delta_b"] = g["color_rel_l"] = np.nan
+            continue
+        if len(idx):
+            near = idx[np.argsort(np.hypot(*(pos[idx] - pos[i]).T))[:COLOR_NEIGHBORS]]
+            ref = np.median(lab[near], axis=0)
+        else:
+            ref = lab[i]
+        g["color_delta_a"] = round(float(lab[i, 1] - ref[1]), 4)
+        g["color_delta_b"] = round(float(lab[i, 2] - ref[2]), 4)
+        g["color_rel_l"] = round(float(lab[i, 0] / max(1.0, ref[0])), 4)
+    return {"batch_base_length": round(base_length, 2), "batch_base_area": round(base_area, 2)}
 
 
 def classify_color_label(row: dict | pd.Series, thresholds: dict) -> str:
-    h_val = row.get("color_h_mean", np.nan)
-    s_val = row.get("color_s_mean", np.nan)
-    v_val = row.get("color_v_mean", np.nan)
-    y_ratio = row.get("color_yellow_ratio", np.nan)
-    d_ratio = row.get("color_dark_ratio", np.nan)
-
-    if any(pd.isna(x) or np.isinf(x) for x in (h_val, s_val, v_val, y_ratio, d_ratio)):
+    delta_b, rel_l = row.get("color_delta_b", np.nan), row.get("color_rel_l", np.nan)
+    if _is_missing(delta_b, rel_l):
         return "Không xác định"
-
-    y_th = float(thresholds["yellow_ratio_thresh"])
-    d_th = float(thresholds["dark_ratio_thresh"])
-    v_th = float(thresholds["dark_v_mean_thresh"])
-
-    is_yellow = (y_ratio >= y_th) or ((15.0 <= h_val <= 38.0) and (s_val >= 50.0) and (y_ratio >= y_th * 0.75))
-    is_dark = (d_ratio >= d_th) or ((v_val <= v_th) and (d_ratio >= d_th * 0.65))
-
-    if is_yellow and is_dark:
-        return "Vàng" if y_ratio >= d_ratio else "Sẫm"
-    elif is_yellow:
-        return "Vàng"
-    elif is_dark:
+    # Hạt sẫm thường kéo theo lệch màu nên xét Sẫm trước.
+    if rel_l <= thresholds["dark_rel_l"]:
         return "Sẫm"
-    elif 0.0 <= v_val <= 255.0 and 0.0 <= s_val <= 255.0:
-        return "Bình thường"
-    return "Không xác định"
+    if delta_b >= thresholds["yellow_delta_b"]:
+        return "Vàng"
+    return "Bình thường"
 
 
-def _distance_to_class_profile(sample_dict: dict, profile: dict) -> float:
-    weights = {
-        "rel_area": 1.6,
-        "rel_length": 1.6,
-        "shape_aspect_ratio": 1.2,
-        "shape_solidity": 1.2,
-        "color_h_mean": 1.0,
-        "color_s_mean": 1.2,
-        "color_v_mean": 1.3,
-        "color_yellow_ratio": 1.8,
-        "color_dark_ratio": 1.8,
-    }
-    dist_sum = 0.0
-    w_sum = 0.0
-    for col, w in weights.items():
-        if col not in sample_dict or col not in profile:
-            continue
-        val = sample_dict[col]
-        if pd.isna(val) or np.isinf(val):
-            continue
-        med = profile[col]["median"]
-        scale = max(profile[col]["iqr"], abs(med) * 0.15, 0.05)
-        dist_sum += w * abs(val - med) / scale
-        w_sum += w
-    return (dist_sum / w_sum) if w_sum > 0 else float("inf")
+def classify_quality_label(row: dict | pd.Series, thresholds: dict) -> tuple[str, str]:
+    """
+    Trả về (nhãn, lý do). Xét lần lượt:
+      1. Tạp chất : ngả đỏ nâu; hoặc rất sẫm mà không thuôn dài; hoặc tròn và to
+      2. Vỡ       : ngắn hơn 0,75 chiều dài hạt nguyên trong cùng ảnh, không xét màu
+      3. Tệ / Kém : màu lệch nhiều / lệch vừa so với các hạt xung quanh
+      4. Tốt      : còn lại
+    """
+    t = thresholds
+    aspect, solidity = row.get("shape_aspect_ratio", np.nan), row.get("shape_solidity", np.nan)
+    rel_length, rel_area = row.get("rel_length", np.nan), row.get("rel_area", np.nan)
+    delta_a, delta_b = row.get("color_delta_a", np.nan), row.get("color_delta_b", np.nan)
+    rel_l = row.get("color_rel_l", np.nan)
 
+    if row.get("touches_border", False):
+        return "Không xác định", "chạm mép ảnh"
+    if _is_missing(aspect, solidity, rel_length, rel_area, delta_a, delta_b, rel_l):
+        return "Không xác định", "thiếu đặc trưng"
 
-def classify_quality_label(
-    row: dict | pd.Series,
-    batch_base_area: float,
-    batch_base_length: float,
-    thresholds: dict,
-) -> str:
-    area = row.get("shape_area", np.nan)
-    length = row.get("shape_length", np.nan)
-    aspect = row.get("shape_aspect_ratio", np.nan)
-    solidity = row.get("shape_solidity", np.nan)
-    h_val = row.get("color_h_mean", np.nan)
-    s_val = row.get("color_s_mean", np.nan)
-    v_val = row.get("color_v_mean", np.nan)
-    y_ratio = row.get("color_yellow_ratio", np.nan)
-    d_ratio = row.get("color_dark_ratio", np.nan)
-    color_lbl = row.get("color_label", "Không xác định")
+    if delta_a >= t["impurity_delta_a"]:
+        return "Tạp chất", "ngả đỏ nâu"
+    if rel_l <= t["dark_rel_l_strong"] and aspect < t["impurity_max_aspect"]:
+        return "Tạp chất", "rất sẫm, không thuôn dài"
+    if (
+        aspect < t["impurity_round_aspect"]
+        and rel_area > t["impurity_round_rel_area"]
+        and solidity >= t["impurity_round_solidity"]
+    ):
+        return "Tạp chất", "tròn và to"
 
-    if any(pd.isna(x) or np.isinf(x) for x in (area, length, aspect, solidity, v_val, y_ratio, d_ratio)):
-        return "Không xác định"
-    if area <= 0 or length <= 0 or color_lbl == "Không xác định":
-        return "Không xác định"
+    if rel_length < t["broken_rel_len_thresh"]:
+        return "Vỡ", f"dài {rel_length:.0%} hạt nguyên"
 
-    rel_area = float(area) / max(1e-6, batch_base_area)
-    rel_length = float(length) / max(1e-6, batch_base_length)
-    profiles = thresholds.get("class_profiles", {})
-    broken_area_th = float(thresholds["broken_rel_area_thresh"])
-    broken_len_th = float(thresholds["broken_rel_len_thresh"])
-    good_sol_min = float(thresholds["good_solidity_min"])
-
-    sample_vec_dict = {
-        "rel_area": rel_area,
-        "rel_length": rel_length,
-        "shape_aspect_ratio": float(aspect),
-        "shape_solidity": float(solidity),
-        "color_h_mean": float(h_val),
-        "color_s_mean": float(s_val),
-        "color_v_mean": float(v_val),
-        "color_yellow_ratio": float(y_ratio),
-        "color_dark_ratio": float(d_ratio),
-    }
-
-    if (aspect < 1.25 and rel_area > 1.75) or (solidity < 0.62):
-        return "Tạp chất" if "Tạp chất" in profiles else "Tệ"
-    elif (rel_area < broken_area_th) and (rel_length < broken_len_th):
-        return "Vỡ"
-    elif (color_lbl == "Bình thường") and (rel_area >= broken_area_th) and (solidity >= good_sol_min):
-        if "Tốt" in profiles:
-            return "Tốt" if _distance_to_class_profile(sample_vec_dict, profiles["Tốt"]) <= 2.5 else "Kém"
-        return "Tốt"
-    else:
-        if not profiles:
-            return "Không xác định"
-
-        best_lbl = "Không xác định"
-        best_dist = float("inf")
-        for lbl, prof in profiles.items():
-            d = _distance_to_class_profile(sample_vec_dict, prof)
-            if d < best_dist:
-                best_dist = d
-                best_lbl = lbl
-
-        if best_dist > 4.0:
-            return "Không xác định"
-        elif best_lbl in ("Tốt", "Vỡ", "Kém", "Tệ", "Tạp chất"):
-            return best_lbl
-        return "Không xác định"
+    strong, mild = [], []
+    if rel_l <= t["dark_rel_l_strong"]:
+        strong.append("rất sẫm")
+    elif rel_l <= t["dark_rel_l"]:
+        mild.append("sẫm")
+    if delta_b >= t["yellow_delta_b_strong"]:
+        strong.append("rất vàng")
+    elif delta_b >= t["yellow_delta_b"]:
+        mild.append("ngả vàng")
+    if strong or len(mild) >= 2:
+        return "Tệ", ", ".join(strong + mild)
+    if mild:
+        return "Kém", mild[0]
+    return "Tốt", "đủ dài, màu đều"
 
 
 def classify_grains(
     grains_with_features: list[dict],
-    thresholds: dict,
+    thresholds: dict | None = None,
 ) -> tuple[list[dict], dict]:
     if not grains_with_features:
         return [], {"batch_base_area": 1.0, "batch_base_length": 1.0}
 
-    valid_areas = pd.Series([g.get("shape_area", np.nan) for g in grains_with_features]).dropna()
-    valid_lens = pd.Series([g.get("shape_length", np.nan) for g in grains_with_features]).dropna()
-
-    batch_base_area = float(valid_areas.quantile(0.65)) if len(valid_areas) > 0 else 1.0
-    batch_base_length = float(valid_lens.quantile(0.65)) if len(valid_lens) > 0 else 1.0
-
-    enriched: list[dict] = []
-    for g in grains_with_features:
-        item = dict(g)
-        color_lbl = classify_color_label(item, thresholds)
-        item["color_label"] = color_lbl
-
-        q_lbl = classify_quality_label(item, batch_base_area, batch_base_length, thresholds)
-        item["quality_label"] = q_lbl
-        item["quality"] = q_lbl
-
-        area = item.get("shape_area", np.nan)
-        length = item.get("shape_length", np.nan)
-        item["rel_area"] = round(float(area) / max(1e-6, batch_base_area), 4) if not pd.isna(area) else np.nan
-        item["rel_length"] = round(float(length) / max(1e-6, batch_base_length), 4) if not pd.isna(length) else np.nan
+    th = dict(DEFAULT_CLS_CFG)
+    th.update(thresholds or {})
+    enriched = [dict(g) for g in grains_with_features]
+    batch_meta = add_relative_features(enriched)
+    for item in enriched:
+        item["color_label"] = classify_color_label(item, th)
+        item["quality_label"], item["quality_reason"] = classify_quality_label(item, th)
+        item["quality"] = item["quality_label"]
         item.setdefault("source", "bright")
-        enriched.append(item)
-
-    return enriched, {
-        "batch_base_area": round(batch_base_area, 2),
-        "batch_base_length": round(batch_base_length, 2),
-    }
+    return enriched, batch_meta
 
 
 def merge_bright_and_dark_grains(
