@@ -17,14 +17,6 @@ if not exist "batch_dataset" mkdir "batch_dataset"
 if not exist "features_dataset" mkdir "features_dataset"
 if not exist "presets" mkdir "presets"
 
-if not exist "features_dataset\reference_grain_features.csv" (
-    echo [CANH BAO] Chua thay features_dataset\reference_grain_features.csv
-    echo            Web van chay bang nguong fallback TV4.
-    echo            De khop day du TV4, dat file CSV mau vao features_dataset\
-    echo            hoac tai len truc tiep tren thanh ben sidebar.
-    echo.
-)
-
 set "COMPOSE_FILE="
 if exist "docker-compose.yml" set "COMPOSE_FILE=docker-compose.yml"
 if "%COMPOSE_FILE%"=="" if exist "compose.yaml" set "COMPOSE_FILE=compose.yaml"
