@@ -1,0 +1,101 @@
+﻿sample_id,old_label,label,reason,review,example,image
+5,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (1).jpg
+8,Vỡ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (10).jpg
+11,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (10).jpg
+18,Vỡ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (11).jpg
+21,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (11).jpg
+22,Không rõ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (12).jpg
+23,Không rõ,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,True,False,picGaoHonHop (12).jpg
+24,Không rõ,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,True,False,picGaoHonHop (12).jpg
+27,Kém,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (12).jpg
+31,Không rõ,Tốt,"Hạt nguyên, màu bình thường",True,False,picGaoHonHop (13).jpg
+44,Vỡ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (14).jpg
+46,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (14).jpg
+49,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (15).jpg
+54,Tệ,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,False,False,picGaoHonHop (15).jpg
+58,Tốt,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,True,False,picGaoHonHop (15).jpg
+59,Tốt,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (16).jpg
+62,Kém,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (16).jpg
+67,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (17).jpg
+68,Vỡ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (17).jpg
+69,Vỡ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (17).jpg
+79,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (20).jpg
+89,Tốt,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",True,False,picGaoHonHop (22).jpg
+98,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (25).jpg
+103,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (25).jpg
+104,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (25).jpg
+108,Kém,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,False,False,picGaoHonHop (26).jpg
+111,Vỡ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (26).jpg
+112,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (26).jpg
+115,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (26).jpg
+116,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (26).jpg
+122,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (27).jpg
+125,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (27).jpg
+129,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (27).jpg
+132,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (28).jpg
+133,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (28).jpg
+135,Tệ,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,False,True,picGaoHonHop (28).jpg
+139,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (28).jpg
+140,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (28).jpg
+143,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (28).jpg
+147,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (29).jpg
+148,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (29).jpg
+152,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (3).jpg
+156,Tốt,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (3).jpg
+161,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (30).jpg
+162,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (30).jpg
+163,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (30).jpg
+165,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",True,False,picGaoHonHop (30).jpg
+166,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (30).jpg
+168,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (30).jpg
+169,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (30).jpg
+170,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (31).jpg
+173,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (31).jpg
+175,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (31).jpg
+180,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (31).jpg
+181,Không rõ,Vỡ,Ngắn rõ so với hạt nguyên cùng ảnh,False,False,picGaoHonHop (31).jpg
+184,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (31).jpg
+185,Tệ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (31).jpg
+187,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (31).jpg
+188,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (31).jpg
+190,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (32).jpg
+191,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",True,False,picGaoHonHop (32).jpg
+192,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",True,False,picGaoHonHop (32).jpg
+195,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (32).jpg
+198,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (32).jpg
+199,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (32).jpg
+202,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (32).jpg
+203,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (32).jpg
+207,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (33).jpg
+209,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (33).jpg
+210,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (33).jpg
+212,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (33).jpg
+216,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (33).jpg
+217,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (33).jpg
+219,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (34).jpg
+220,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (34).jpg
+225,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (34).jpg
+226,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (34).jpg
+227,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (34).jpg
+229,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (34).jpg
+231,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (34).jpg
+232,Kém,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+233,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+234,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (35).jpg
+236,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+237,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",True,False,picGaoHonHop (35).jpg
+239,Tạp chất,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",False,False,picGaoHonHop (35).jpg
+240,Tệ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+242,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+244,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (35).jpg
+246,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (35).jpg
+247,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (35).jpg
+249,Không rõ,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (35).jpg
+251,Tệ,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (36).jpg
+252,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (36).jpg
+255,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,True,False,picGaoHonHop (36).jpg
+257,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,True,picGaoHonHop (36).jpg
+267,Vỡ,Tốt,"Hạt nguyên, màu bình thường",False,False,picGaoHonHop (6).jpg
+280,Tốt,Vỡ,Đầu hạt có mặt cắt hoặc mép gãy,False,False,picGaoHonHop (9).jpg
+281,Không rõ,Tệ,"Hạt nguyên, vàng đậm hoặc có vùng sẫm rõ",True,False,picGaoHonHop (9).jpg
+282,Tốt,Kém,"Hạt nguyên, hơi vàng hoặc hơi sẫm",False,False,picGaoHonHop (9).jpg

@@ -1,0 +1,23 @@
+Chấm theo nhãn của: CodexAI
+Lỗi tách hạt (có trọng số): 1.0%; không rõ: 20 hạt
+Số hạt được chấm: 263
+Accuracy (có trọng số): 74.1%
+Recall trung bình các nhãn: 41.8%
+
+    nhãn  số hạt thật  precision  recall
+     Tốt          100      0.827   0.877
+      Vỡ           65      0.615   0.859
+     Kém           19      0.053   0.005
+      Tệ           45      0.250   0.002
+Tạp chất           34      0.875   0.348
+
+Bảng nhầm lẫn (hàng: nhãn người gán, cột: máy, số hạt chưa nhân trọng số)
+pred      Tốt  Vỡ  Kém  Tệ  Tạp chất
+label                               
+Tốt        81  17    2   0         0
+Vỡ          6  56    3   0         0
+Kém         6  10    2   1         0
+Tệ          4   8   28   1         4
+Tạp chất    1   0    3   2        28
+
+Lưu ý: chỉ chấm trên các hạt máy tách được, chưa tính hạt bị bỏ sót.
