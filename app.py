@@ -49,7 +49,7 @@ from src.visualization import draw_segmentation, grains_to_dataframe
 
 
 st.set_page_config(page_title="Nhận diện Chất lượng Gạo - Web App", page_icon="🌾", layout="wide")
-st.title("🌾 Đồ án Xử lý ảnh: Phân đoạn & Phân loại Chất lượng Hạt Gạo (TV1–TV4)")
+st.title("🌾 Đồ án Xử lý ảnh: Phân đoạn & Phân loại Chất lượng Hạt Gạo", anchor=False)
 
 if not HAS_SKIMAGE:
     st.warning("Chưa cài `scikit-image` nên 4 đặc trưng GLCM (TV3) đang tạm để NaN. Cài thêm `scikit-image` hoặc build lại Docker để khớp đầy đủ TV3.")
