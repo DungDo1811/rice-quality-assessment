@@ -4,7 +4,15 @@ Tiền xử lý ảnh mẻ gạo hai nhánh — đồng bộ theo 01_Data_And_Pr
 import cv2
 import numpy as np
 
-from src.config import DEFAULT_PREPROCESS_CFG, STANDARD_SIZE
+from src.config import DEFAULT_PREPROCESS_CFG, TARGET_LONG_SIDE
+
+
+def resize_keep_aspect(img: np.ndarray, long_side: int = TARGET_LONG_SIDE) -> np.ndarray:
+    """Đưa cạnh dài về long_side, hai chiều cùng tỷ lệ để không làm méo hạt."""
+    h, w = img.shape[:2]
+    scale = float(long_side) / max(h, w)
+    size = (max(1, round(w * scale)), max(1, round(h * scale)))
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
 
 
 def apply_clahe_safe(
@@ -54,8 +62,8 @@ def process_image_dual_branch(
 
     grid = tuple(p.get("clahe_grid_size", (8, 8)))
 
-    # 1. Chuẩn hóa kích thước 800x800 bằng INTER_AREA
-    img_resized = cv2.resize(img_raw_bgr, STANDARD_SIZE, interpolation=cv2.INTER_AREA)
+    # 1. Chuẩn hóa kích thước, giữ nguyên tỷ lệ ảnh
+    img_resized = resize_keep_aspect(img_raw_bgr)
 
     # 2. Nhánh màu sạch (color_clean)
     d_c = int(p.get("color_bilateral_d", 5))
