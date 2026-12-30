@@ -8,3 +8,4 @@ outputs/
 segmented_dataset/
 processed_dataset/
 classification_results/
+features_dataset/grain_features_clean.csv
