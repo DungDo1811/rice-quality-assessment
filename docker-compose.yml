@@ -1,0 +1,19 @@
+services:
+  rice-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dungdo1811/rice-quality-app:latest
+    container_name: rice_quality_app
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./batch_dataset:/app/batch_dataset:ro
+      - ./features_dataset:/app/features_dataset:ro
+      - ./presets:/app/presets
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+    restart: unless-stopped
