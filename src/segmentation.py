@@ -28,8 +28,9 @@ def threshold_and_morph(gray_img: np.ndarray, cfg: dict) -> tuple[np.ndarray, np
         work = cv2.morphologyEx(work, cv2.MORPH_TOPHAT, th_kernel)
 
     # Phân ngưỡng Otsu
-    _, binary_otsu = cv2.threshold(work, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    combined_mask = binary_otsu.copy()
+    # (hạ nhẹ ngưỡng để không mất hạt trong mờ và tạp chất sẫm)
+    level, _ = cv2.threshold(work, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    combined_mask = (work > level * float(cfg.get("otsu_scale", 0.85))).astype(np.uint8) * 255
 
     # Hỗ trợ vùng sáng mạnh / lóa
     if cfg.get("use_adaptive_glare_assist", True):
@@ -72,7 +73,46 @@ def threshold_and_morph(gray_img: np.ndarray, cfg: dict) -> tuple[np.ndarray, np
     if close_iter > 0:
         clean_mask = cv2.morphologyEx(clean_mask, cv2.MORPH_CLOSE, kernel, iterations=close_iter)
 
-    return clean_mask, work
+    return fill_holes(clean_mask), work
+
+
+def fill_holes(mask: np.ndarray) -> np.ndarray:
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    filled = np.zeros_like(mask)
+    cv2.drawContours(filled, contours, -1, 255, -1)
+    return filled
+
+
+def find_coin(gray_img: np.ndarray) -> tuple[float, float, float] | None:
+    """
+    Tìm đồng xu: vật tròn, đặc, lớn hơn hạt nhiều lần. Trả về (x, y, đường kính) hoặc None.
+    """
+    long_side = max(gray_img.shape[:2])
+    k = max(3, round(long_side * 0.026)) | 1  # lớn hơn bề rộng hạt nên hạt bị xóa hết
+    opened = cv2.morphologyEx(
+        cv2.GaussianBlur(gray_img, (5, 5), 0),
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)),
+    )
+    min_d, max_d = 0.04 * long_side, 0.18 * long_side
+    best, best_score = None, 0.85
+    for level in range(40, 230, 10):
+        contours, _ = cv2.findContours((opened > level).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        for cnt in contours:
+            hull = cv2.convexHull(cnt)
+            if len(hull) < 5:
+                continue
+            (x, y), (d1, d2), _ = cv2.fitEllipse(hull)
+            small, big = min(d1, d2), max(d1, d2)
+            if small < min_d or big > max_d:
+                continue
+            hull_area = cv2.contourArea(hull)
+            perimeter = cv2.arcLength(hull, True)
+            circularity = 4.0 * np.pi * hull_area / (perimeter * perimeter)
+            score = circularity * (cv2.contourArea(cnt) / hull_area) * (small / big)
+            if score > best_score:
+                best, best_score = (float(x), float(y), float(small + big) / 2.0), score
+    return best
 
 
 def separate_touching_grains_watershed(binary_mask: np.ndarray, cfg: dict) -> np.ndarray:
@@ -86,13 +126,16 @@ def separate_touching_grains_watershed(binary_mask: np.ndarray, cfg: dict) -> np
             smooth_k += 1
         dist_transform = cv2.GaussianBlur(dist_transform, (smooth_k, smooth_k), 0)
 
-    max_dist = float(dist_transform.max())
-    if max_dist <= 0:
+    if float(dist_transform.max()) <= 0:
         return np.zeros_like(binary_mask, dtype=np.int32)
 
-    fg_ratio = float(cfg.get("dist_foreground_ratio", 0.28))
-    _, sure_fg = cv2.threshold(dist_transform, fg_ratio * max_dist, 255, cv2.THRESH_BINARY)
-    sure_fg = sure_fg.astype(np.uint8)
+    # Lõi tính theo đỉnh của từng vùng, không theo đỉnh cả ảnh: nếu không, mảnh vỡ nhỏ
+    # nằm cùng ảnh với hạt lớn sẽ mất lõi và biến mất.
+    num_cc, components = cv2.connectedComponents(binary_mask)
+    peaks = np.zeros(num_cc, dtype=np.float32)
+    np.maximum.at(peaks, components.ravel(), dist_transform.ravel())
+    fg_ratio = float(cfg.get("dist_foreground_ratio", 0.50))
+    sure_fg = ((dist_transform > fg_ratio * peaks[components]) & (binary_mask > 0)).astype(np.uint8) * 255
 
     unknown = cv2.subtract(sure_bg, sure_fg)
 
@@ -106,101 +149,63 @@ def separate_touching_grains_watershed(binary_mask: np.ndarray, cfg: dict) -> np
     return markers
 
 
-def is_valid_grain_shape(single_mask: np.ndarray, area: int, w: int, h: int, cfg: dict) -> bool:
-    _ = (w, h)
-    min_area = int(cfg.get("min_grain_area", 25))
-    max_area = int(cfg.get("max_grain_area", 900))
-    if area < min_area or area > max_area:
-        return False
-
-    contours, _ = cv2.findContours(single_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not contours:
-        return False
-
-    cnt = max(contours, key=cv2.contourArea)
-    cnt_area = cv2.contourArea(cnt)
-    if cnt_area <= 0:
-        return False
-
-    (_, _), (rect_w, rect_h), _ = cv2.minAreaRect(cnt)
-    short_side = max(1e-5, min(rect_w, rect_h))
-    long_side = max(rect_w, rect_h)
-    aspect_ratio = long_side / short_side
-    if aspect_ratio < float(cfg.get("min_aspect_ratio", 1.35)) or aspect_ratio > float(
-        cfg.get("max_aspect_ratio", 7.5)
-    ):
-        return False
-
-    perimeter = cv2.arcLength(cnt, True)
-    if perimeter > 0:
-        circularity = 4.0 * np.pi * cnt_area / (perimeter * perimeter)
-        if circularity > float(cfg.get("max_circularity", 0.78)):
-            return False
-
-    hull_area = cv2.contourArea(cv2.convexHull(cnt))
-    if hull_area <= 0:
-        return False
-
-    solidity = float(cnt_area) / float(hull_area)
-    if solidity < float(cfg.get("min_solidity", 0.80)):
-        return False
-
-    return True
-
-
 def extract_grain_instances(
     gray_img: np.ndarray,
     markers: np.ndarray,
     cfg: dict,
+    base_gray: np.ndarray | None = None,
 ) -> tuple[np.ndarray, list[dict]]:
+    """
+    Cắt từng vật sau Watershed. Chỉ bỏ bụi, vệt nền mờ và đồng xu; KHÔNG lọc theo hình dạng,
+    để tạp chất tròn hoặc méo còn tới được bước phân loại.
+    base_gray: ảnh xám chưa tăng cường, dùng đo độ tương phản với nền và tìm đồng xu.
+    """
+    base = gray_img if base_gray is None else base_gray
     h_img, w_img = gray_img.shape[:2]
     final_label_map = np.zeros((h_img, w_img), dtype=np.int32)
     grains: list[dict] = []
 
-    unique_labels = [lbl for lbl in np.unique(markers) if lbl > 1]
+    objects = (markers > 1).astype(np.uint8)
+    num_cc, cc_labels, stats, centroids = cv2.connectedComponentsWithStats(objects, connectivity=4)
     pad = int(cfg.get("roi_padding", 5))
-    grain_counter = 0
+    min_area = int(cfg.get("min_grain_area", 40))
+    min_contrast = float(cfg.get("min_contrast", 12))
+    coin = find_coin(base) if cfg.get("exclude_coin", True) else None
 
-    for lbl in unique_labels:
-        region_mask = (markers == lbl).astype(np.uint8)
-        num_cc, cc_labels, stats, centroids = cv2.connectedComponentsWithStats(region_mask, connectivity=8)
+    for cc_id in range(1, num_cc):
+        x, y, w, h, area = (int(v) for v in stats[cc_id])
+        cx, cy = float(centroids[cc_id][0]), float(centroids[cc_id][1])
+        if area < min_area:
+            continue
+        if coin and np.hypot(cx - coin[0], cy - coin[1]) < 0.6 * coin[2]:
+            continue
 
-        for cc_id in range(1, num_cc):
-            area = int(stats[cc_id, cv2.CC_STAT_AREA])
-            x = int(stats[cc_id, cv2.CC_STAT_LEFT])
-            y = int(stats[cc_id, cv2.CC_STAT_TOP])
-            w = int(stats[cc_id, cv2.CC_STAT_WIDTH])
-            h = int(stats[cc_id, cv2.CC_STAT_HEIGHT])
+        x1, y1 = max(0, x - pad), max(0, y - pad)
+        x2, y2 = min(w_img, x + w + pad), min(h_img, y + h + pad)
+        roi_labels = cc_labels[y1:y2, x1:x2]
+        roi_mask = (roi_labels == cc_id).astype(np.uint8) * 255
 
-            single_mask = (cc_labels == cc_id).astype(np.uint8) * 255
-            if not is_valid_grain_shape(single_mask, area, w, h, cfg):
-                continue
+        roi_base = base[y1:y2, x1:x2]
+        background = roi_base[markers[y1:y2, x1:x2] == 1]
+        if background.size and float(np.median(roi_base[roi_mask > 0])) - float(np.median(background)) < min_contrast:
+            continue
 
-            grain_counter += 1
-            cx = float(centroids[cc_id][0])
-            cy = float(centroids[cc_id][1])
-            final_label_map[single_mask == 255] = grain_counter
-
-            contours, _ = cv2.findContours(single_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            main_contour = max(contours, key=cv2.contourArea) if contours else None
-
-            x1 = max(0, x - pad)
-            y1 = max(0, y - pad)
-            x2 = min(w_img, x + w + pad)
-            y2 = min(h_img, y + h + pad)
-
-            grains.append({
-                "grain_id": grain_counter,
-                "bbox_x": x,
-                "bbox_y": y,
-                "bbox_w": w,
-                "bbox_h": h,
-                "centroid_x": round(cx, 2),
-                "centroid_y": round(cy, 2),
-                "area_px": area,
-                "contour": main_contour,
-                "roi_gray": gray_img[y1:y2, x1:x2].copy(),
-                "roi_mask": single_mask[y1:y2, x1:x2].copy(),
-            })
+        contours, _ = cv2.findContours(roi_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE, offset=(x1, y1))
+        grain_id = len(grains) + 1
+        final_label_map[y1:y2, x1:x2][roi_mask > 0] = grain_id
+        grains.append({
+            "grain_id": grain_id,
+            "bbox_x": x,
+            "bbox_y": y,
+            "bbox_w": w,
+            "bbox_h": h,
+            "centroid_x": round(cx, 2),
+            "centroid_y": round(cy, 2),
+            "area_px": area,
+            "touches_border": x <= 1 or y <= 1 or x + w >= w_img - 1 or y + h >= h_img - 1,
+            "contour": max(contours, key=cv2.contourArea),
+            "roi_gray": gray_img[y1:y2, x1:x2].copy(),
+            "roi_mask": roi_mask,
+        })
 
     return final_label_map, grains
