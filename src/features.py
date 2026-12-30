@@ -81,6 +81,9 @@ def compute_color_metrics(
             "color_v_std": np.nan,
             "color_yellow_ratio": np.nan,
             "color_dark_ratio": np.nan,
+            "color_l_med": np.nan,
+            "color_a_med": np.nan,
+            "color_b_med": np.nan,
         }
         return empty, np.full(8, np.nan, dtype=np.float64)
 
@@ -95,6 +98,8 @@ def compute_color_metrics(
 
     rgb = cv2.cvtColor(bgr_patch, cv2.COLOR_BGR2RGB)
     hsv = cv2.cvtColor(bgr_patch, cv2.COLOR_BGR2HSV)
+    lab = cv2.cvtColor(bgr_patch.astype(np.float32) / 255.0, cv2.COLOR_BGR2LAB)
+    l_med, a_med, b_med = (float(v) for v in np.median(lab[mask_bool], axis=0))
 
     r_vals = rgb[:, :, 0][mask_bool].astype(np.float64)
     g_vals = rgb[:, :, 1][mask_bool].astype(np.float64)
@@ -129,6 +134,9 @@ def compute_color_metrics(
         "color_v_std": round(v_std, 4),
         "color_yellow_ratio": round(yellow_ratio, 6),
         "color_dark_ratio": round(dark_ratio, 6),
+        "color_l_med": round(l_med, 4),
+        "color_a_med": round(a_med, 4),
+        "color_b_med": round(b_med, 4),
     }
     vec = np.array([
         r_mean / 255.0,
